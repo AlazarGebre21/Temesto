@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Pally";
+  src: url("./assets/fonts/Pally-Variable.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --color-bg-base: #0b100d;
+  --color-bg-sidebar: #0e1410;
+  --color-bg-card: #131b16;
+  --color-bg-elevated: #18221b;
+  --color-bg-input: #0e1510;
+  --color-border-subtle: #202d24;
+  --color-border-strong: #2d3e32;
+  --color-accent: #a7e8b2;
+  --color-accent-hover: #bceec4;
+  --color-accent-soft: #1f3325;
+  --color-accent-text: #0a170d;
+  --color-text-primary: #f1f5f2;
+  --color-text-secondary: #98aa9e;
+  --color-text-muted: #66786c;
+
+  --color-cat-design: #7fd493;
+  --color-cat-study: #e8c468;
+  --color-cat-writing: #a98ce8;
+  --color-cat-admin: #e88c74;
+
+  --font-sans: "Pally", "Noto Sans Ethiopic", "Ebrima", "Nyala", ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    font-family: var(--font-sans);
+    background-color: var(--color-bg-base);
+    color: var(--color-text-primary);
+  }
+}
+
+.timer-halo {
+  background: radial-gradient(
+    circle,
+    rgba(116, 204, 134, 0.19) 0%,
+    rgba(60, 128, 76, 0.08) 38%,
+    rgba(19, 27, 22, 0) 70%
+  );
+}

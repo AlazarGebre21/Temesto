@@ -1,0 +1,220 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CalendarTaskStatus {
+  planned
+  completed
+  skipped
+}
+
+enum TimerMode {
+  pomodoro
+  countdown
+  stopwatch
+}
+
+enum SessionStatus {
+  completed
+  interrupted
+  abandoned
+}
+
+enum MusicSourceType {
+  default
+  upload
+  youtube
+}
+
+enum ThoughtStatus {
+  open
+  resolved
+}
+
+model User {
+  id                String   @id @default(uuid()) @db.Uuid
+  email             String   @unique
+  passwordHash      String?  @map("password_hash")
+  name              String
+  avatarUrl         String?  @map("avatar_url")
+  dailyFocusGoalMin Int      @default(120) @map("daily_focus_goal_min")
+  pomoFocusMin      Int      @default(25) @map("pomo_focus_min")
+  pomoShortBreakMin Int      @default(5) @map("pomo_short_break_min")
+  pomoLongBreakMin  Int      @default(15) @map("pomo_long_break_min")
+  timezone          String   @default("UTC")
+  storageUsedBytes  BigInt   @default(0) @map("storage_used_bytes")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  oauthAccounts  OAuthAccount[]
+  sessions       UserSession[]
+  categories     Category[]
+  calendarTasks  CalendarTask[]
+  focusSessions  FocusSession[]
+  dailyStats     DailyFocusStats[]
+  musicTracks    MusicTrack[]
+  thoughtNotes   ThoughtNote[]
+  plannerBoards  PlannerBoard[]
+
+  @@map("users")
+}
+
+model OAuthAccount {
+  id                String   @id @default(uuid()) @db.Uuid
+  userId            String   @map("user_id") @db.Uuid
+  provider          String
+  providerAccountId String   @map("provider_account_id")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("oauth_accounts")
+}
+
+model UserSession {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("user_sessions")
+}
+
+model Category {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  name       String
+  color      String
+  isArchived Boolean  @default(false) @map("is_archived")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  calendarTasks CalendarTask[]
+  focusSessions FocusSession[]
+  dailyStats    DailyFocusStats[]
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@map("categories")
+}
+
+model CalendarTask {
+  id            String             @id @default(uuid()) @db.Uuid
+  userId        String             @map("user_id") @db.Uuid
+  categoryId    String?            @map("category_id") @db.Uuid
+  title         String
+  notes         String?
+  scheduledDate DateTime           @map("scheduled_date") @db.Date
+  startTime     String?            @map("start_time") // HH:MM (24h local wall clock)
+  allocatedMin  Int                @map("allocated_min")
+  status        CalendarTaskStatus @default(planned)
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category      Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  focusSessions FocusSession[]
+
+  @@index([userId, scheduledDate])
+  @@map("calendar_tasks")
+}
+
+model FocusSession {
+  id                 String        @id @db.Uuid // Client-generated for idempotent retries
+  userId             String        @map("user_id") @db.Uuid
+  calendarTaskId     String?       @map("calendar_task_id") @db.Uuid
+  categoryId         String?       @map("category_id") @db.Uuid
+  mode               TimerMode
+  status             SessionStatus
+  plannedDurationSec Int?          @map("planned_duration_sec")
+  actualDurationSec  Int           @map("actual_duration_sec")
+  startedAt          DateTime      @map("started_at") @db.Timestamptz(6)
+  endedAt            DateTime      @map("ended_at") @db.Timestamptz(6)
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  calendarTask CalendarTask? @relation(fields: [calendarTaskId], references: [id], onDelete: SetNull)
+  category     Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([userId, startedAt])
+  @@index([calendarTaskId])
+  @@map("focus_sessions")
+}
+
+// Pre-aggregated daily rollup so 365-day heatmaps read <=365 compact rows per user
+model DailyFocusStats {
+  userId         String   @map("user_id") @db.Uuid
+  localDate      DateTime @map("local_date") @db.Date
+  categoryKey    String   @map("category_key") // category UUID or "__none__"
+  categoryId     String?  @map("category_id") @db.Uuid
+  totalFocusSec  Int      @default(0) @map("total_focus_sec")
+  sessionCount   Int      @default(0) @map("session_count")
+  completedCount Int      @default(0) @map("completed_count")
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@id([userId, localDate, categoryKey])
+  @@index([userId, localDate])
+  @@map("daily_focus_stats")
+}
+
+model MusicTrack {
+  id             String          @id @default(uuid()) @db.Uuid
+  userId         String?         @map("user_id") @db.Uuid // null = system default track
+  title          String
+  sourceType     MusicSourceType @map("source_type")
+  storageKey     String?         @map("storage_key")
+  mimeType       String?         @map("mime_type")
+  fileSizeBytes  Int?            @map("file_size_bytes")
+  youtubeVideoId String?         @map("youtube_video_id")
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, sourceType])
+  @@map("music_tracks")
+}
+
+model ThoughtNote {
+  id         String        @id @default(uuid()) @db.Uuid
+  userId     String        @map("user_id") @db.Uuid
+  content    String
+  status     ThoughtStatus @default(open)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  resolvedAt DateTime?     @map("resolved_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, createdAt(sort: Desc)])
+  @@map("thought_notes")
+}
+
+model PlannerBoard {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  title         String
+  sceneData     Json     @map("scene_data") // drawing elements ONLY
+  storageKey    String?  @map("storage_key") // offload large boards (>100KB) to object storage
+  schemaVersion Int      @default(1) @map("schema_version")
+  version       Int      @default(1) // optimistic concurrency control
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt(sort: Desc)])
+  @@map("planner_boards")
+}

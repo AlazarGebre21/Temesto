@@ -1,0 +1,33 @@
+{
+  "name": "temesto",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Temesጦ — Calm, distraction-free focus & thinking workspace",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "npm run build -w @temesto/shared && concurrently -n api,web -c blue,green \"npm run dev -w @temesto/api\" \"npm run dev -w @temesto/web\"",
+    "dev:api": "npm run dev -w @temesto/api",
+    "dev:web": "npm run dev -w @temesto/web",
+    "build": "npm run build -w @temesto/shared && npm run build -w @temesto/api && npm run build -w @temesto/web",
+    "typecheck": "npm run typecheck -w @temesto/shared && npm run typecheck -w @temesto/api && npm run typecheck -w @temesto/web",
+    "test": "npm run test -w @temesto/shared && npm run test -w @temesto/api && npm run test -w @temesto/web",
+    "test:shared": "npm run test -w @temesto/shared",
+    "test:api": "npm run test -w @temesto/api",
+    "test:web": "npm run test -w @temesto/web",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:generate": "npm run db:generate -w @temesto/api",
+    "db:migrate": "npm run db:migrate -w @temesto/api",
+    "db:seed": "npm run db:seed -w @temesto/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
+  }
+}
