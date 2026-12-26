@@ -46,9 +46,6 @@ export function AuthPage() {
         <BrandLogo />
 
         <div className="relative z-10 max-w-md space-y-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#7fc78c]">
-            The Focus Workspace
-          </p>
           <h1 className="text-5xl font-bold leading-[1.06] tracking-tight text-[#f1f5f2]">
             Make room
             <br />
@@ -95,10 +92,7 @@ export function AuthPage() {
         </div>
 
         <section className="w-full max-w-[420px] rounded-2xl border border-[#202d24] bg-[#121a14] p-8 shadow-2xl shadow-black/40">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#7fc78c]">
-            Your Workspace
-          </p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#f1f5f2]">
+          <h2 className="text-3xl font-bold tracking-tight text-[#f1f5f2]">
             {mode === "login" ? "Welcome back" : "Create your account"}
           </h2>
           <p className="mt-1.5 text-sm text-[#8fa396]">

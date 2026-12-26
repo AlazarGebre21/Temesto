@@ -111,10 +111,7 @@ export function TimerPage() {
       {/* Page Header */}
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#7fc78c]">
-            02 / Focus Workspace
-          </p>
-          <h1 className="mt-1 text-[34px] font-bold tracking-tight text-[#f1f5f2]">
+          <h1 className="text-[34px] font-bold tracking-tight text-[#f1f5f2]">
             Focus timer
           </h1>
           <p className="mt-1 text-sm text-[#8fa396]">

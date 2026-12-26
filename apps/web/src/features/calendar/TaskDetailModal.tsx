@@ -101,18 +101,15 @@ export function TaskDetailModal({
       >
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#7fc78c]">
-              Calendar / Task details
-            </p>
             {editing ? (
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="mt-2 w-full rounded-lg border border-[#26352b] bg-[#0e1510] px-3 py-1.5 text-xl font-bold text-[#f1f5f2] outline-none focus:border-[#7fc78c]"
+                className="w-full rounded-lg border border-[#26352b] bg-[#0e1510] px-3 py-1.5 text-xl font-bold text-[#f1f5f2] outline-none focus:border-[#7fc78c]"
               />
             ) : (
-              <h2 className="mt-1.5 truncate text-[28px] font-bold tracking-tight text-[#f1f5f2]">
+              <h2 className="truncate text-[28px] font-bold tracking-tight text-[#f1f5f2]">
                 {task.title}
               </h2>
             )}

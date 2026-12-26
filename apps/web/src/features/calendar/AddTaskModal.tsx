@@ -69,10 +69,7 @@ export function AddTaskModal({
       >
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#7fc78c]">
-              Calendar / New task
-            </p>
-            <h2 className="mt-1.5 text-[28px] font-bold tracking-tight text-[#f1f5f2]">
+            <h2 className="text-[28px] font-bold tracking-tight text-[#f1f5f2]">
               Add a task
             </h2>
             <p className="mt-1 text-xs text-[#8fa396]">

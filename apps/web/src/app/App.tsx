@@ -15,12 +15,10 @@ const queryClient = new QueryClient({
 });
 
 function PlaceholderPage({
-  eyebrow,
   title,
   subtitle,
   phase,
 }: {
-  eyebrow: string;
   title: string;
   subtitle: string;
   phase: string;
@@ -28,10 +26,7 @@ function PlaceholderPage({
   return (
     <div className="space-y-6">
       <header>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#7fc78c]">
-          {eyebrow}
-        </p>
-        <h1 className="mt-1 text-[34px] font-bold tracking-tight text-[#f1f5f2]">{title}</h1>
+        <h1 className="text-[34px] font-bold tracking-tight text-[#f1f5f2]">{title}</h1>
         <p className="mt-1 text-sm text-[#8fa396]">{subtitle}</p>
       </header>
       <section className="rounded-2xl border border-[#1f2d23] bg-[#121a14] p-8 text-sm text-[#8fa396]">
@@ -55,7 +50,6 @@ export function App() {
               path="thoughts"
               element={
                 <PlaceholderPage
-                  eyebrow="03 / Focus Workspace"
                   title="Thoughts"
                   subtitle="Get it out of your head and come back to it later."
                   phase="Phase 3"
@@ -66,7 +60,6 @@ export function App() {
               path="planner"
               element={
                 <PlaceholderPage
-                  eyebrow="04 / Focus Workspace"
                   title="Planner"
                   subtitle="Sketch how things fit together."
                   phase="Phase 3"
@@ -77,7 +70,6 @@ export function App() {
               path="analytics"
               element={
                 <PlaceholderPage
-                  eyebrow="05 / Focus Workspace"
                   title="Analytics"
                   subtitle="Deep work trends and consistency."
                   phase="Phase 4"
@@ -88,7 +80,6 @@ export function App() {
               path="settings"
               element={
                 <PlaceholderPage
-                  eyebrow="06 / Workspace Preferences"
                   title="Settings"
                   subtitle="Make your workspace work the way you do."
                   phase="Phase 5"
@@ -99,7 +90,6 @@ export function App() {
               path="account"
               element={
                 <PlaceholderPage
-                  eyebrow="07 / Workspace Preferences"
                   title="Account"
                   subtitle="Manage your profile and sign-in details."
                   phase="Phase 5"
