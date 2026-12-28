@@ -33,7 +33,7 @@ A calm, distraction-free focus & thinking workspace built with React, TypeScript
    ```powershell
    npm run dev
    ```
-   - Web: http://localhost:5173
+   - Web: http://localhost:3000
    - API: http://localhost:4000 (`/healthz`, `/readyz`)
 
 ## Scripts

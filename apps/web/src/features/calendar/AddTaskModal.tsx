@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
-import type { CalendarTaskStatus } from "@temesto/shared";
+import type { CalendarSystem, CalendarTaskStatus } from "@temesto/shared";
 import type { CategoryItem } from "../../types/api";
+import { EthiopicDateInput } from "./EthiopicDateInput";
 import { useCreateCalendarTask } from "./useCalendar";
 
 export function AddTaskModal({
@@ -9,12 +10,14 @@ export function AddTaskModal({
   defaultDate,
   defaultStartTime,
   categories,
+  calendarSystem = "gregorian",
   onClose,
 }: {
   open: boolean;
   defaultDate: string;
   defaultStartTime?: string | null;
   categories: CategoryItem[];
+  calendarSystem?: CalendarSystem;
   onClose: () => void;
 }) {
   const createTask = useCreateCalendarTask();
@@ -137,46 +140,52 @@ export function AddTaskModal({
             </label>
           </div>
 
-          <div className="grid grid-cols-[1.4fr_1fr_0.9fr] gap-3">
+          <div className={calendarSystem === "ethiopic" ? "space-y-3" : "grid grid-cols-[1.4fr_1fr_0.9fr] gap-3"}>
             <label className="block space-y-1.5">
               <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7e9184]">
                 Date
               </span>
-              <input
-                type="date"
-                required
-                value={scheduledDate}
-                onChange={(e) => setScheduledDate(e.target.value)}
-                className="w-full rounded-lg border border-[#26352b] bg-[#0e1510] px-3 py-2.5 text-sm text-[#f1f5f2] outline-none focus:border-[#7fc78c]"
-              />
+              {calendarSystem === "ethiopic" ? (
+                <EthiopicDateInput value={scheduledDate} onChange={setScheduledDate} />
+              ) : (
+                <input
+                  type="date"
+                  required
+                  value={scheduledDate}
+                  onChange={(e) => setScheduledDate(e.target.value)}
+                  className="w-full rounded-lg border border-[#26352b] bg-[#0e1510] px-3 py-2.5 text-sm text-[#f1f5f2] outline-none focus:border-[#7fc78c]"
+                />
+              )}
             </label>
 
-            <label className="block space-y-1.5">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7e9184]">
-                Start time · optional
-              </span>
-              <input
-                type="time"
-                value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                className="w-full rounded-lg border border-[#26352b] bg-[#0e1510] px-3 py-2.5 text-sm text-[#f1f5f2] outline-none focus:border-[#7fc78c]"
-              />
-            </label>
+            <div className={calendarSystem === "ethiopic" ? "grid grid-cols-2 gap-3" : "contents"}>
+              <label className="block space-y-1.5">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7e9184]">
+                  Start time · optional
+                </span>
+                <input
+                  type="time"
+                  value={startTime}
+                  onChange={(e) => setStartTime(e.target.value)}
+                  className="w-full rounded-lg border border-[#26352b] bg-[#0e1510] px-3 py-2.5 text-sm text-[#f1f5f2] outline-none focus:border-[#7fc78c]"
+                />
+              </label>
 
-            <label className="block space-y-1.5">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7e9184]">
-                Duration (min)
-              </span>
-              <input
-                type="number"
-                min={1}
-                max={1440}
-                required
-                value={allocatedMin}
-                onChange={(e) => setAllocatedMin(Number.parseInt(e.target.value, 10) || 1)}
-                className="w-full rounded-lg border border-[#26352b] bg-[#0e1510] px-3 py-2.5 text-sm text-[#f1f5f2] outline-none focus:border-[#7fc78c]"
-              />
-            </label>
+              <label className="block space-y-1.5">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7e9184]">
+                  Duration (min)
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  max={1440}
+                  required
+                  value={allocatedMin}
+                  onChange={(e) => setAllocatedMin(Number.parseInt(e.target.value, 10) || 1)}
+                  className="w-full rounded-lg border border-[#26352b] bg-[#0e1510] px-3 py-2.5 text-sm text-[#f1f5f2] outline-none focus:border-[#7fc78c]"
+                />
+              </label>
+            </div>
           </div>
 
           <label className="block space-y-1.5">

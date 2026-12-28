@@ -1,19 +1,22 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, Pencil, Play, X } from "lucide-react";
-import type { CalendarTaskStatus } from "@temesto/shared";
+import type { CalendarSystem, CalendarTaskStatus } from "@temesto/shared";
 import type { CalendarTaskItem, CategoryItem } from "../../types/api";
 import { useTimer } from "../timer/TimerContext";
 import { formatLoggedFocus } from "./dateUtils";
+import { EthiopicDateInput } from "./EthiopicDateInput";
 import { useDeleteCalendarTask, useUpdateCalendarTask } from "./useCalendar";
 
 export function TaskDetailModal({
   task,
   categories,
+  calendarSystem = "gregorian",
   onClose,
 }: {
   task: CalendarTaskItem | null;
   categories: CategoryItem[];
+  calendarSystem?: CalendarSystem;
   onClose: () => void;
 }) {
   const navigate = useNavigate();
@@ -171,52 +174,62 @@ export function TaskDetailModal({
             </label>
           </div>
 
-          <div className="grid grid-cols-[1.4fr_1fr_0.9fr] gap-3">
+          <div className={calendarSystem === "ethiopic" ? "space-y-3" : "grid grid-cols-[1.4fr_1fr_0.9fr] gap-3"}>
             <label className="block space-y-1.5">
               <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7e9184]">
                 Date
               </span>
-              <input
-                type="date"
-                readOnly={!editing}
-                value={scheduledDate}
-                onChange={(e) => setScheduledDate(e.target.value)}
-                className="w-full rounded-lg border border-[#26352b] bg-[#0e1510] px-3 py-2.5 text-sm text-[#f1f5f2] outline-none focus:border-[#7fc78c] read-only:opacity-85"
-              />
-            </label>
-
-            <label className="block space-y-1.5">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7e9184]">
-                Start time
-              </span>
-              <input
-                type="time"
-                readOnly={!editing}
-                value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                className="w-full rounded-lg border border-[#26352b] bg-[#0e1510] px-3 py-2.5 text-sm text-[#f1f5f2] outline-none focus:border-[#7fc78c] read-only:opacity-85"
-              />
-            </label>
-
-            <label className="block space-y-1.5">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7e9184]">
-                Duration
-              </span>
-              <div className="relative">
-                <input
-                  type="number"
-                  min={1}
-                  max={1440}
+              {calendarSystem === "ethiopic" ? (
+                <EthiopicDateInput
+                  value={scheduledDate}
+                  onChange={setScheduledDate}
                   readOnly={!editing}
-                  value={allocatedMin}
-                  onChange={(e) => setAllocatedMin(Number.parseInt(e.target.value, 10) || 1)}
-                  className="w-full rounded-lg border border-[#26352b] bg-[#0e1510] px-3 py-2.5 pr-9 text-sm text-[#f1f5f2] outline-none focus:border-[#7fc78c] read-only:opacity-85"
                 />
-                <span className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-[11px] text-[#6d8274]">
-                  min
-                </span>
-              </div>
+              ) : (
+                <input
+                  type="date"
+                  readOnly={!editing}
+                  value={scheduledDate}
+                  onChange={(e) => setScheduledDate(e.target.value)}
+                  className="w-full rounded-lg border border-[#26352b] bg-[#0e1510] px-3 py-2.5 text-sm text-[#f1f5f2] outline-none focus:border-[#7fc78c] read-only:opacity-85"
+                />
+              )}
             </label>
+
+            <div className={calendarSystem === "ethiopic" ? "grid grid-cols-2 gap-3" : "contents"}>
+              <label className="block space-y-1.5">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7e9184]">
+                  Start time
+                </span>
+                <input
+                  type="time"
+                  readOnly={!editing}
+                  value={startTime}
+                  onChange={(e) => setStartTime(e.target.value)}
+                  className="w-full rounded-lg border border-[#26352b] bg-[#0e1510] px-3 py-2.5 text-sm text-[#f1f5f2] outline-none focus:border-[#7fc78c] read-only:opacity-85"
+                />
+              </label>
+
+              <label className="block space-y-1.5">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7e9184]">
+                  Duration
+                </span>
+                <div className="relative">
+                  <input
+                    type="number"
+                    min={1}
+                    max={1440}
+                    readOnly={!editing}
+                    value={allocatedMin}
+                    onChange={(e) => setAllocatedMin(Number.parseInt(e.target.value, 10) || 1)}
+                    className="w-full rounded-lg border border-[#26352b] bg-[#0e1510] px-3 py-2.5 pr-9 text-sm text-[#f1f5f2] outline-none focus:border-[#7fc78c] read-only:opacity-85"
+                  />
+                  <span className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-[11px] text-[#6d8274]">
+                    min
+                  </span>
+                </div>
+              </label>
+            </div>
           </div>
 
           <div className="space-y-1.5">

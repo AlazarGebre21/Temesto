@@ -1,6 +1,19 @@
 import { useMemo, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Circle, Minus, Plus } from "lucide-react";
-import type { CalendarTaskStatus } from "@temesto/shared";
+import {
+  ETHIOPIC_WEEKDAYS_SHORT_AM,
+  formatEthiopicDateAm,
+  formatEthiopicMonthDayAm,
+  formatEthiopicMonthYearAm,
+  formatEthiopicScheduleEyebrowAm,
+  formatEthiopicWeekdayLongAm,
+  formatEthiopicWeekRangeAm,
+  getEthiopicMonthGrid,
+  gregorianKeyToEthiopic,
+  shiftEthiopicMonth,
+  type CalendarSystem,
+  type CalendarTaskStatus,
+} from "@temesto/shared";
 import type { CalendarTaskItem } from "../../types/api";
 import { FocusMusicCard } from "../music/FocusMusicCard";
 import { AddTaskModal } from "./AddTaskModal";
@@ -22,7 +35,17 @@ import { useCalendarTasks, useCategories } from "./useCalendar";
 
 type CalendarView = "day" | "week" | "month";
 
-const WEEKDAY_LABELS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+const WEEKDAY_LABELS_GC = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+const CALENDAR_SYSTEM_KEY = "temesto_calendar_system_v1";
+
+function loadCalendarSystem(): CalendarSystem {
+  try {
+    const raw = localStorage.getItem(CALENDAR_SYSTEM_KEY);
+    return raw === "ethiopic" ? "ethiopic" : "gregorian";
+  } catch {
+    return "gregorian";
+  }
+}
 const TIMELINE_START_HOUR = 8;
 const TIMELINE_END_HOUR = 18;
 const HOUR_HEIGHT_PX = 58;
@@ -45,6 +68,7 @@ function hexToTint(hex: string, alpha: number): string {
 export function CalendarPage() {
   const todayKey = useMemo(() => toDateKey(new Date()), []);
   const [view, setView] = useState<CalendarView>("month");
+  const [calendarSystem, setCalendarSystem] = useState<CalendarSystem>(loadCalendarSystem);
   const [anchorDate, setAnchorDate] = useState(todayKey);
   const [selectedDate, setSelectedDate] = useState(todayKey);
   const [addModal, setAddModal] = useState<{ open: boolean; date: string; startTime?: string | null }>({
@@ -54,10 +78,27 @@ export function CalendarPage() {
   });
   const [activeTask, setActiveTask] = useState<CalendarTaskItem | null>(null);
 
+  const toggleCalendarSystem = (next: CalendarSystem) => {
+    setCalendarSystem(next);
+    try {
+      localStorage.setItem(CALENDAR_SYSTEM_KEY, next);
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
+  const weekdayLabels = calendarSystem === "ethiopic" ? ETHIOPIC_WEEKDAYS_SHORT_AM : WEEKDAY_LABELS_GC;
+
   const { data: categories = [] } = useCategories();
 
   const weekStart = useMemo(() => startOfWeekMonday(anchorDate), [anchorDate]);
-  const monthMeta = useMemo(() => getMonthGridDays(anchorDate), [anchorDate]);
+  const monthMeta = useMemo(
+    () =>
+      calendarSystem === "ethiopic"
+        ? getEthiopicMonthGrid(anchorDate)
+        : getMonthGridDays(anchorDate),
+    [anchorDate, calendarSystem],
+  );
 
   const queryRange = useMemo(() => {
     if (view === "day") return { from: anchorDate, to: anchorDate };
@@ -86,11 +127,17 @@ export function CalendarPage() {
   );
 
   const periodHeading =
-    view === "day"
-      ? formatDayHeading(anchorDate)
-      : view === "week"
-        ? formatWeekRange(weekStart)
-        : formatMonthYear(anchorDate);
+    calendarSystem === "ethiopic"
+      ? view === "day"
+        ? formatEthiopicDateAm(anchorDate)
+        : view === "week"
+          ? formatEthiopicWeekRangeAm(weekStart)
+          : formatEthiopicMonthYearAm(anchorDate)
+      : view === "day"
+        ? formatDayHeading(anchorDate)
+        : view === "week"
+          ? formatWeekRange(weekStart)
+          : formatMonthYear(anchorDate);
 
   const shiftPeriod = (dir: -1 | 1) => {
     if (view === "day") {
@@ -99,6 +146,8 @@ export function CalendarPage() {
       setSelectedDate(next);
     } else if (view === "week") {
       setAnchorDate(addDays(anchorDate, dir * 7));
+    } else if (calendarSystem === "ethiopic") {
+      setAnchorDate(shiftEthiopicMonth(anchorDate, dir));
     } else {
       const d = fromDateKey(anchorDate);
       d.setDate(1);
@@ -168,21 +217,50 @@ export function CalendarPage() {
           </div>
         </div>
 
-        <div className="inline-flex rounded-xl border border-[#223026] bg-[#0e1510] p-1" role="tablist">
-          {(["day", "week", "month"] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              role="tab"
-              aria-selected={view === v}
-              onClick={() => setView(v)}
-              className={`rounded-lg px-4 py-1 text-xs font-semibold capitalize transition ${
-                view === v ? "bg-[#223728] text-[#a7e8b2]" : "text-[#8fa396] hover:text-[#e1ebe4]"
-              }`}
-            >
-              {v}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div
+            className="inline-flex rounded-xl border border-[#223026] bg-[#0e1510] p-1"
+            role="group"
+            aria-label="Calendar system"
+          >
+            {(
+              [
+                { value: "gregorian", label: "GC" },
+                { value: "ethiopic", label: "EC" },
+              ] as const
+            ).map((sys) => (
+              <button
+                key={sys.value}
+                type="button"
+                aria-pressed={calendarSystem === sys.value}
+                onClick={() => toggleCalendarSystem(sys.value)}
+                className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                  calendarSystem === sys.value
+                    ? "bg-[#223728] text-[#a7e8b2]"
+                    : "text-[#8fa396] hover:text-[#e1ebe4]"
+                }`}
+              >
+                {sys.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="inline-flex rounded-xl border border-[#223026] bg-[#0e1510] p-1" role="tablist">
+            {(["day", "week", "month"] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                role="tab"
+                aria-selected={view === v}
+                onClick={() => setView(v)}
+                className={`rounded-lg px-4 py-1 text-xs font-semibold capitalize transition ${
+                  view === v ? "bg-[#223728] text-[#a7e8b2]" : "text-[#8fa396] hover:text-[#e1ebe4]"
+                }`}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -193,7 +271,7 @@ export function CalendarPage() {
           {view === "month" && (
             <div>
               <div className="grid grid-cols-7 border-b border-[#1c2920]">
-                {WEEKDAY_LABELS.map((label) => (
+                {weekdayLabels.map((label) => (
                   <div
                     key={label}
                     className="py-2.5 text-center text-[10px] font-semibold tracking-[0.14em] text-[#6d8274]"
@@ -281,9 +359,12 @@ export function CalendarPage() {
                   <div className="flex items-center justify-center text-[10px] font-semibold uppercase tracking-wider text-[#6d8274]">
                     Time
                   </div>
-                  {WEEKDAY_LABELS.map((label, idx) => {
+                  {weekdayLabels.map((label, idx) => {
                     const key = addDays(weekStart, idx);
-                    const d = fromDateKey(key);
+                    const dayDisplay =
+                      calendarSystem === "ethiopic"
+                        ? gregorianKeyToEthiopic(key).day
+                        : fromDateKey(key).getDate();
                     const isToday = key === todayKey;
                     return (
                       <button
@@ -301,7 +382,7 @@ export function CalendarPage() {
                           {label}
                         </span>
                         <span className="text-lg font-bold leading-none text-[#f1f5f2]">
-                          {d.getDate()}
+                          {dayDisplay}
                         </span>
                       </button>
                     );
@@ -405,13 +486,17 @@ export function CalendarPage() {
             <div>
               <div className="border-b border-[#1c2920] px-6 py-4">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7e9184]">
-                  {fromDateKey(anchorDate).toLocaleDateString("en-US", { weekday: "long" })}
+                  {calendarSystem === "ethiopic"
+                    ? formatEthiopicWeekdayLongAm(anchorDate)
+                    : fromDateKey(anchorDate).toLocaleDateString("en-US", { weekday: "long" })}
                 </p>
                 <p className="text-xl font-bold text-[#f1f5f2]">
-                  {fromDateKey(anchorDate).toLocaleDateString("en-US", {
-                    month: "long",
-                    day: "numeric",
-                  })}
+                  {calendarSystem === "ethiopic"
+                    ? formatEthiopicMonthDayAm(anchorDate)
+                    : fromDateKey(anchorDate).toLocaleDateString("en-US", {
+                        month: "long",
+                        day: "numeric",
+                      })}
                 </p>
               </div>
 
@@ -513,7 +598,9 @@ export function CalendarPage() {
         <aside className="space-y-4">
           <section className="rounded-2xl border border-[#1f2d23] bg-[#121a14] p-4">
             <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#7fc78c]">
-              {formatScheduleEyebrow(selectedDate)}
+              {calendarSystem === "ethiopic"
+                ? formatEthiopicScheduleEyebrowAm(selectedDate)
+                : formatScheduleEyebrow(selectedDate)}
             </p>
             <h3 className="mt-1 text-lg font-bold text-[#f1f5f2]">On your schedule</h3>
 
@@ -588,12 +675,14 @@ export function CalendarPage() {
         defaultDate={addModal.date}
         defaultStartTime={addModal.startTime}
         categories={categories}
+        calendarSystem={calendarSystem}
         onClose={() => setAddModal((prev) => ({ ...prev, open: false }))}
       />
 
       <TaskDetailModal
         task={activeTask}
         categories={categories}
+        calendarSystem={calendarSystem}
         onClose={() => setActiveTask(null)}
       />
     </div>
