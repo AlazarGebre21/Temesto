@@ -1,4 +1,4 @@
-import type { CalendarTaskStatus, MusicSourceType } from "@temesto/shared";
+import type { CalendarTaskStatus, MusicSourceType, ThoughtStatus } from "@temesto/shared";
 
 export interface CategoryItem {
   id: string;
@@ -31,4 +31,29 @@ export interface MusicTrackItem {
   streamUrl: string | null;
   isSystemDefault: boolean;
   createdAt: string;
+}
+
+export interface ThoughtNoteItem {
+  id: string;
+  content: string;
+  status: ThoughtStatus;
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
+export interface PlannerBoardMeta {
+  id: string;
+  title: string;
+  schemaVersion: number;
+  version: number;
+  updatedAt: string;
+  createdAt: string;
+}
+
+export interface PlannerBoardDetail extends PlannerBoardMeta {
+  sceneData: {
+    schemaVersion: number;
+    engine?: string;
+    elements: Array<Record<string, unknown>>;
+  };
 }

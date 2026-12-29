@@ -1,7 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { AccountPage } from "../features/account/AccountPage";
+import { AnalyticsPage } from "../features/analytics/AnalyticsPage";
 import { AuthPage } from "../features/auth/AuthPage";
 import { CalendarPage } from "../features/calendar/CalendarPage";
+import { PlannerPage } from "../features/planner/PlannerPage";
+import { SettingsPage } from "../features/settings/SettingsPage";
+import { ThoughtsPage } from "../features/thoughts/ThoughtsPage";
 import { TimerPage } from "../features/timer/TimerPage";
 import { AppShell } from "./AppShell";
 
@@ -14,29 +19,6 @@ const queryClient = new QueryClient({
   },
 });
 
-function PlaceholderPage({
-  title,
-  subtitle,
-  phase,
-}: {
-  title: string;
-  subtitle: string;
-  phase: string;
-}) {
-  return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-[34px] font-bold tracking-tight text-[#f1f5f2]">{title}</h1>
-        <p className="mt-1 text-sm text-[#8fa396]">{subtitle}</p>
-      </header>
-      <section className="rounded-2xl border border-[#1f2d23] bg-[#121a14] p-8 text-sm text-[#8fa396]">
-        Ready to implement in <span className="font-medium text-[#a7e8b2]">{phase}</span> matching
-        your mockup in <code className="text-[#c9d6cd]">temesto_ui_inspirations/</code>.
-      </section>
-    </div>
-  );
-}
-
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -46,56 +28,11 @@ export function App() {
           <Route element={<AppShell />}>
             <Route index element={<CalendarPage />} />
             <Route path="timer" element={<TimerPage />} />
-            <Route
-              path="thoughts"
-              element={
-                <PlaceholderPage
-                  title="Thoughts"
-                  subtitle="Get it out of your head and come back to it later."
-                  phase="Phase 3"
-                />
-              }
-            />
-            <Route
-              path="planner"
-              element={
-                <PlaceholderPage
-                  title="Planner"
-                  subtitle="Sketch how things fit together."
-                  phase="Phase 3"
-                />
-              }
-            />
-            <Route
-              path="analytics"
-              element={
-                <PlaceholderPage
-                  title="Analytics"
-                  subtitle="Deep work trends and consistency."
-                  phase="Phase 4"
-                />
-              }
-            />
-            <Route
-              path="settings"
-              element={
-                <PlaceholderPage
-                  title="Settings"
-                  subtitle="Make your workspace work the way you do."
-                  phase="Phase 5"
-                />
-              }
-            />
-            <Route
-              path="account"
-              element={
-                <PlaceholderPage
-                  title="Account"
-                  subtitle="Manage your profile and sign-in details."
-                  phase="Phase 5"
-                />
-              }
-            />
+            <Route path="thoughts" element={<ThoughtsPage />} />
+            <Route path="planner" element={<PlannerPage />} />
+            <Route path="analytics" element={<AnalyticsPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="account" element={<AccountPage />} />
           </Route>
         </Routes>
       </BrowserRouter>

@@ -15,6 +15,26 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Password is required").max(128),
 });
 
+export const updateProfileSchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(100),
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().max(128).optional(),
+  newPassword: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .max(128, "Password must be at most 128 characters"),
+});
+
+export const updateSettingsSchema = z.object({
+  dailyFocusGoalMin: z.number().int().min(10).max(720).optional(),
+  pomoFocusMin: z.number().int().min(5).max(180).optional(),
+  pomoShortBreakMin: z.number().int().min(1).max(60).optional(),
+  pomoLongBreakMin: z.number().int().min(5).max(90).optional(),
+  timezone: z.string().trim().min(1).max(64).optional(),
+});
+
 export const publicUserSchema = z.object({
   id: z.string().uuid(),
   email: z.string().email(),

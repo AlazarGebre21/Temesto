@@ -1,6 +1,11 @@
 import crypto from "node:crypto";
 import { Router, type RequestHandler, type Response } from "express";
-import { loginSchema, registerSchema } from "@temesto/shared";
+import {
+  changePasswordSchema,
+  loginSchema,
+  registerSchema,
+  updateProfileSchema,
+} from "@temesto/shared";
 import type { AppEnv } from "../../config/env.js";
 import { AppError } from "../../lib/errors.js";
 import { authRateLimiter } from "../../middleware/rateLimiter.js";
@@ -65,6 +70,18 @@ export function createAuthRouter(
   router.get("/me", requireAuth, async (req, res) => {
     const user = await authService.getMe(req.user!.id);
     res.status(200).json({ user });
+  });
+
+  router.patch("/profile", requireAuth, async (req, res) => {
+    const input = updateProfileSchema.parse(req.body);
+    const user = await authService.updateProfile(req.user!.id, input.name);
+    res.status(200).json({ user });
+  });
+
+  router.patch("/password", requireAuth, async (req, res) => {
+    const input = changePasswordSchema.parse(req.body);
+    await authService.changePassword(req.user!.id, input.currentPassword, input.newPassword);
+    res.status(204).send();
   });
 
   router.get("/google", authRateLimiter, (_req, res) => {

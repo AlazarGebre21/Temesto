@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Check, Pause, Play, Plus, X } from "lucide-react";
 import type { TimerMode } from "@temesto/shared";
 import { addDays, formatDurationCompact, toDateKey } from "../calendar/dateUtils";
 import { useCalendarTasks } from "../calendar/useCalendar";
 import { MiniMusicPill } from "../music/MiniMusicPill";
+import { useCreateThought } from "../thoughts/useThoughts";
 import { useTimer } from "./TimerContext";
 import { formatClock } from "./timerEngine";
 
@@ -13,9 +14,9 @@ const MODE_OPTIONS: Array<{ value: TimerMode; label: string }> = [
   { value: "stopwatch", label: "Flowtime" },
 ];
 
-const RING_SIZE = 300;
+const RING_SIZE = 264;
 const RING_STROKE = 3.5;
-const RING_RADIUS = (RING_SIZE - 42) / 2;
+const RING_RADIUS = (RING_SIZE - 36) / 2;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 export function TimerPage() {
@@ -40,6 +41,26 @@ export function TimerPage() {
   const [thoughtDraft, setThoughtDraft] = useState("");
   const [thoughtSaved, setThoughtSaved] = useState(false);
   const [taskMenuOpen, setTaskMenuOpen] = useState(false);
+  const createThought = useCreateThought();
+
+  // Keyboard shortcut: Space toggles Start / Pause / Resume when not typing
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
+        return;
+      }
+      if (thoughtOpen) return;
+      e.preventDefault();
+      if (state.status === "idle") start();
+      else if (state.status === "running") pause();
+      else resume();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [state.status, start, pause, resume, thoughtOpen]);
 
   const todayKey = useMemo(() => toDateKey(new Date()), []);
   const { data: linkableTasks = [] } = useCalendarTasks(
@@ -78,80 +99,57 @@ export function TimerPage() {
             ? "POMODORO / LONG BREAK"
             : "POMODORO / FOCUS BLOCK";
 
-  const handleCaptureThought = () => {
+  const handleCaptureThought = async () => {
     const trimmed = thoughtDraft.trim();
     if (!trimmed) return;
-    // Phase 3 wires this directly to POST /api/thoughts
-    const key = "temesto_thoughts_local_drafts";
-    try {
-      const existing = JSON.parse(localStorage.getItem(key) ?? "[]") as Array<{
-        id: string;
-        content: string;
-        createdAt: string;
-      }>;
-      existing.unshift({
-        id: crypto.randomUUID(),
-        content: trimmed,
-        createdAt: new Date().toISOString(),
-      });
-      localStorage.setItem(key, JSON.stringify(existing));
-    } catch {
-      // ignore storage errors
-    }
+    await createThought.mutateAsync(trimmed);
     setThoughtDraft("");
     setThoughtSaved(true);
     window.setTimeout(() => {
       setThoughtSaved(false);
       setThoughtOpen(false);
-    }, 800);
+    }, 650);
   };
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-[34px] font-bold tracking-tight text-[#f1f5f2]">
-            Focus timer
-          </h1>
-          <p className="mt-1 text-sm text-[#8fa396]">
-            One task, one session, one thing at a time.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
+    <div className="flex h-[calc(100vh-36px)] flex-col justify-center gap-3">
+      {(pendingSyncCount > 0 || state.lastCompletedNotice) && (
+        <div className="flex items-center justify-between gap-3">
+          {state.lastCompletedNotice ? (
+            <div className="flex flex-1 items-center justify-between rounded-xl border border-[#2a4531] bg-[#152419] px-4 py-2 text-xs">
+              <div className="flex items-center gap-2 text-[#d7f3dc]">
+                <Check className="h-3.5 w-3.5 text-[#a7e8b2]" />
+                <span>
+                  {state.lastCompletedNotice.phase === "focus"
+                    ? `Focus session saved (${formatClock(state.lastCompletedNotice.elapsedSec)}).`
+                    : "Break complete. Ready when you are."}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={dismissNotice}
+                className="text-[#8fa396] hover:text-[#f1f5f2]"
+                aria-label="Dismiss notice"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : (
+            <div />
+          )}
           {pendingSyncCount > 0 && (
             <span className="rounded-lg border border-[#2a3f30] bg-[#16231a] px-3 py-1.5 text-xs text-[#a7e8b2]">
               Syncing session...
             </span>
           )}
-          <MiniMusicPill />
-        </div>
-      </header>
-
-      {/* Subtle Completion Notice (no rating or reflection form) */}
-      {state.lastCompletedNotice && (
-        <div className="flex items-center justify-between rounded-xl border border-[#2a4531] bg-[#152419] px-4 py-3 text-sm">
-          <div className="flex items-center gap-2.5 text-[#d7f3dc]">
-            <Check className="h-4 w-4 text-[#a7e8b2]" />
-            <span>
-              {state.lastCompletedNotice.phase === "focus"
-                ? `Focus session saved (${formatClock(state.lastCompletedNotice.elapsedSec)}).`
-                : "Break complete. Ready when you are."}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={dismissNotice}
-            className="text-[#8fa396] hover:text-[#f1f5f2]"
-            aria-label="Dismiss notice"
-          >
-            <X className="h-4 w-4" />
-          </button>
         </div>
       )}
 
-      {/* Main Timer Surface */}
-      <section className="relative flex flex-col items-center overflow-hidden rounded-2xl border border-[#1f2d23] bg-[#121a14] px-6 py-9">
+      {/* Main Timer Surface — compact, fits comfortably with zero scrolling */}
+      <section className="relative flex flex-col items-center overflow-hidden rounded-2xl border border-[#1f2d23] bg-[#121a14] px-6 py-6">
+        <div className="absolute right-4 top-4 z-20">
+          <MiniMusicPill />
+        </div>
         {/* Mode Switcher */}
         <div
           className="inline-flex rounded-xl border border-[#223026] bg-[#0e1510] p-1"
@@ -181,7 +179,7 @@ export function TimerPage() {
         </div>
 
         {/* Circular Timer Ring with Soft Glow Halo */}
-        <div className="relative my-5 flex h-[300px] w-[300px] items-center justify-center">
+        <div className="relative my-3 flex h-[264px] w-[264px] items-center justify-center">
           <div className="timer-halo pointer-events-none absolute -inset-12 rounded-full" />
 
           <svg width={RING_SIZE} height={RING_SIZE} className="relative z-10">
@@ -211,7 +209,7 @@ export function TimerPage() {
               cy={cy}
               r={RING_RADIUS}
               fill="none"
-              stroke="#27382c"
+              stroke="var(--t-ring-track)"
               strokeWidth={RING_STROKE}
             />
 
@@ -221,7 +219,7 @@ export function TimerPage() {
               cy={cy}
               r={RING_RADIUS}
               fill="none"
-              stroke="#a7e8b2"
+              stroke="var(--t-accent)"
               strokeWidth={RING_STROKE}
               strokeLinecap="round"
               strokeDasharray={RING_CIRCUMFERENCE}
@@ -231,7 +229,7 @@ export function TimerPage() {
             />
 
             {/* Moving indicator dot */}
-            <circle cx={dotX} cy={dotY} r={4.5} fill="#a7e8b2" />
+            <circle cx={dotX} cy={dotY} r={4.5} fill="var(--t-accent)" />
           </svg>
 
           {/* Center Readout */}
@@ -336,7 +334,7 @@ export function TimerPage() {
         </div>
 
         {/* Session Task Bar */}
-        <div className="mt-9 flex w-full max-w-[680px] flex-wrap items-center justify-between gap-3 rounded-xl border border-[#213026] bg-[#101712] px-5 py-3.5">
+        <div className="mt-6 flex w-full max-w-[680px] flex-wrap items-center justify-between gap-3 rounded-xl border border-[#213026] bg-[#101712] px-5 py-3">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#667a6c]">
               Session Task
@@ -411,9 +409,9 @@ export function TimerPage() {
         </div>
       </section>
 
-      <p className="text-[11px] uppercase tracking-[0.14em] text-[#5e7264]">
-        <span className="font-semibold text-[#7fc78c]">TIP</span> / Capture a distraction without
-        leaving your session.
+      <p className="text-center text-[11px] tracking-[0.06em] text-[#5e7264]">
+        Press <span className="font-semibold text-[#7fc78c]">Space</span> to start or pause. Capture a
+        distraction anytime without leaving your session.
       </p>
 
       {/* Lightweight Quick Thought Capture Modal */}

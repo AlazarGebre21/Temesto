@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "../../lib/api";
+import { loadLocalPreferences } from "../../lib/preferences";
 import type { MusicTrackItem } from "../../types/api";
 
 interface MusicContextValue {
@@ -49,11 +50,12 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const ytIframeRef = useRef<HTMLIFrameElement | null>(null);
 
+  const initialPrefs = useMemo(() => loadLocalPreferences(), []);
   const [activeTrackId, setActiveTrackId] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-  const [loop, setLoop] = useState(true);
-  const [volume, setVolumeState] = useState(0.65);
+  const [loop, setLoop] = useState(initialPrefs.loopAmbient);
+  const [volume, setVolumeState] = useState(initialPrefs.defaultVolume);
   const [youtubePanelOpen, setYoutubePanelOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 

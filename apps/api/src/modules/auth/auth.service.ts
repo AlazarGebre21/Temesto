@@ -189,6 +189,45 @@ export class AuthService {
     return toPublicUser(user);
   }
 
+  async updateProfile(userId: string, name: string): Promise<PublicUser> {
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { name },
+      include: { oauthAccounts: { select: { provider: true } } },
+    });
+    return toPublicUser(updated);
+  }
+
+  async changePassword(
+    userId: string,
+    currentPassword: string | undefined,
+    newPassword: string,
+  ): Promise<void> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, passwordHash: true },
+    });
+    if (!user) {
+      throw new AppError(404, "USER_NOT_FOUND", "User not found");
+    }
+
+    if (user.passwordHash) {
+      if (!currentPassword) {
+        throw new AppError(400, "CURRENT_PASSWORD_REQUIRED", "Enter your current password");
+      }
+      const ok = await verifyPassword(user.passwordHash, currentPassword);
+      if (!ok) {
+        throw new AppError(401, "INVALID_CREDENTIALS", "Current password is incorrect");
+      }
+    }
+
+    const nextHash = await hashPassword(newPassword);
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash: nextHash },
+    });
+  }
+
   startGoogleOAuth(): { authUrl: string; state: string; codeVerifier: string } {
     if (!this.googleClient) {
       throw new AppError(

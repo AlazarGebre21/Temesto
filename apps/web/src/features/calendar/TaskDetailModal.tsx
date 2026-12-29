@@ -181,7 +181,7 @@ export function TaskDetailModal({
               </span>
               {calendarSystem === "ethiopic" ? (
                 <EthiopicDateInput
-                  value={scheduledDate}
+                  value={scheduledDate || task.scheduledDate}
                   onChange={setScheduledDate}
                   readOnly={!editing}
                 />
@@ -189,7 +189,7 @@ export function TaskDetailModal({
                 <input
                   type="date"
                   readOnly={!editing}
-                  value={scheduledDate}
+                  value={scheduledDate || task.scheduledDate}
                   onChange={(e) => setScheduledDate(e.target.value)}
                   className="w-full rounded-lg border border-[#26352b] bg-[#0e1510] px-3 py-2.5 text-sm text-[#f1f5f2] outline-none focus:border-[#7fc78c] read-only:opacity-85"
                 />

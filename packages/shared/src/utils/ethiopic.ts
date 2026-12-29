@@ -50,8 +50,14 @@ const ethiopicPartsFormatter = new Intl.DateTimeFormat("en-US-u-ca-ethiopic", {
 });
 
 function parseIsoDateUtc(dateKey: string): Date {
-  const parts = dateKey.split("-").map((n) => Number.parseInt(n, 10));
-  return new Date(Date.UTC(parts[0] ?? 2026, (parts[1] ?? 1) - 1, parts[2] ?? 1, 12, 0, 0));
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey.trim());
+  if (!match) {
+    throw new Error(`Invalid ISO date key: "${dateKey}" (expected YYYY-MM-DD)`);
+  }
+  const year = Number.parseInt(match[1]!, 10);
+  const month = Number.parseInt(match[2]!, 10);
+  const day = Number.parseInt(match[3]!, 10);
+  return new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
 }
 
 function toIsoDateKeyUtc(date: Date): string {

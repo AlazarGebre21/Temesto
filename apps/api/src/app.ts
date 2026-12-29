@@ -23,6 +23,14 @@ import { CalendarTasksService } from "./modules/calendarTasks/calendarTasks.serv
 import { createCalendarTasksRouter } from "./modules/calendarTasks/calendarTasks.routes.js";
 import { MusicService } from "./modules/music/music.service.js";
 import { createMusicRouter } from "./modules/music/music.routes.js";
+import { ThoughtsService } from "./modules/thoughts/thoughts.service.js";
+import { createThoughtsRouter } from "./modules/thoughts/thoughts.routes.js";
+import { PlannerBoardsService } from "./modules/planner/plannerBoards.service.js";
+import { createPlannerBoardsRouter } from "./modules/planner/plannerBoards.routes.js";
+import { AnalyticsService } from "./modules/analytics/analytics.service.js";
+import { createAnalyticsRouter } from "./modules/analytics/analytics.routes.js";
+import { SettingsService } from "./modules/settings/settings.service.js";
+import { createSettingsRouter } from "./modules/settings/settings.routes.js";
 
 export interface AppDependencies {
   prisma: PrismaClient;
@@ -81,6 +89,18 @@ export function createApp(deps: AppDependencies) {
 
   const musicService = new MusicService(prisma, deps.storage, env);
   app.use("/api/music", createMusicRouter(musicService, requireAuth, env));
+
+  const thoughtsService = new ThoughtsService(prisma);
+  app.use("/api/thoughts", createThoughtsRouter(thoughtsService, requireAuth));
+
+  const plannerBoardsService = new PlannerBoardsService(prisma);
+  app.use("/api/planner-boards", createPlannerBoardsRouter(plannerBoardsService, requireAuth));
+
+  const analyticsService = new AnalyticsService(prisma);
+  app.use("/api/analytics", createAnalyticsRouter(analyticsService, requireAuth));
+
+  const settingsService = new SettingsService(prisma);
+  app.use("/api/settings", createSettingsRouter(settingsService, requireAuth));
 
   // 404 fallback
   app.use((_req, res) => {

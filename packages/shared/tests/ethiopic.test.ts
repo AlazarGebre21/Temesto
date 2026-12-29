@@ -66,4 +66,9 @@ describe("Ethiopian calendar utilities", () => {
     expect(inMonth[0]?.dayNum).toBe(1);
     expect(inMonth[5]?.dayNum).toBe(6);
   });
+
+  it("throws a clear error on empty or malformed ISO date keys", () => {
+    expect(() => gregorianKeyToEthiopic("")).toThrow(/Invalid ISO date key/);
+    expect(() => gregorianKeyToEthiopic("not-a-date")).toThrow(/Invalid ISO date key/);
+  });
 });

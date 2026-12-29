@@ -47,8 +47,8 @@ function loadCalendarSystem(): CalendarSystem {
   }
 }
 const TIMELINE_START_HOUR = 8;
-const TIMELINE_END_HOUR = 18;
-const HOUR_HEIGHT_PX = 58;
+const TIMELINE_END_HOUR = 17;
+const HOUR_HEIGHT_PX = 48;
 
 function StatusGlyph({ status, className = "h-3 w-3" }: { status: CalendarTaskStatus; className?: string }) {
   if (status === "completed") return <Check className={className} />;
@@ -67,7 +67,24 @@ function hexToTint(hex: string, alpha: number): string {
 
 export function CalendarPage() {
   const todayKey = useMemo(() => toDateKey(new Date()), []);
-  const [view, setView] = useState<CalendarView>("month");
+  const [view, setView] = useState<CalendarView>(() => {
+    try {
+      const raw = localStorage.getItem("temesto_local_prefs_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw) as { defaultCalendarView?: CalendarView };
+        if (
+          parsed.defaultCalendarView === "day" ||
+          parsed.defaultCalendarView === "week" ||
+          parsed.defaultCalendarView === "month"
+        ) {
+          return parsed.defaultCalendarView;
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return "month";
+  });
   const [calendarSystem, setCalendarSystem] = useState<CalendarSystem>(loadCalendarSystem);
   const [anchorDate, setAnchorDate] = useState(todayKey);
   const [selectedDate, setSelectedDate] = useState(todayKey);
@@ -168,51 +185,45 @@ export function CalendarPage() {
   const timelineHeight = hours.length * HOUR_HEIGHT_PX;
 
   return (
-    <div className="space-y-5">
-      {/* Page Header */}
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-[34px] font-bold tracking-tight text-[#f1f5f2]">Calendar</h1>
-          <p className="mt-1 text-sm text-[#8fa396]">Make time for what matters.</p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setAddModal({ open: true, date: selectedDate, startTime: null })}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#a7e8b2] px-4 py-2.5 text-sm font-semibold text-[#0a170d] transition hover:bg-[#bceec4]"
-        >
-          <Plus className="h-4 w-4 stroke-[2.5]" />
-          New task
-        </button>
-      </header>
-
-      {/* Toolbar Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#1f2d23] bg-[#121a14] px-5 py-3">
+    <div className="flex h-[calc(100vh-36px)] flex-col gap-3">
+      {/* Compact Toolbar Bar (no heading, motto, or large New task header so full grid fits without scrolling) */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#1f2d23] bg-[#121a14] px-4 py-2.5">
         <div className="flex items-center gap-3">
-          <h2 className="min-w-[165px] text-lg font-semibold text-[#f1f5f2]">{periodHeading}</h2>
+          <h2 className="min-w-[150px] text-base font-semibold tracking-[0.02em] text-[#f1f5f2]">
+            {periodHeading}
+          </h2>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => shiftPeriod(-1)}
               aria-label="Previous period"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#243429] bg-[#162019] text-[#b5c5ba] hover:text-[#f1f5f2]"
+              className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#243429] bg-[#162019] text-[#b5c5ba] hover:text-[#f1f5f2]"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               onClick={() => shiftPeriod(1)}
               aria-label="Next period"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#243429] bg-[#162019] text-[#b5c5ba] hover:text-[#f1f5f2]"
+              className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#243429] bg-[#162019] text-[#b5c5ba] hover:text-[#f1f5f2]"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               onClick={goToday}
-              className="h-8 rounded-lg border border-[#243429] bg-[#162019] px-3 text-xs font-medium text-[#dce7df] hover:border-[#395040]"
+              className="h-7 rounded-lg border border-[#243429] bg-[#162019] px-2.5 text-xs font-medium text-[#dce7df] hover:border-[#395040]"
             >
               Today
+            </button>
+            <button
+              type="button"
+              onClick={() => setAddModal({ open: true, date: selectedDate, startTime: null })}
+              aria-label="Add task"
+              title="Add task"
+              className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#a7e8b2] text-[#0a170d] transition hover:bg-[#bceec4]"
+            >
+              <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
             </button>
           </div>
         </div>
@@ -265,22 +276,22 @@ export function CalendarPage() {
       </div>
 
       {/* Main Grid + Right Rail */}
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_292px]">
+      <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-[minmax(0,1fr)_276px]">
         {/* Calendar Surface */}
-        <section className="min-w-0 overflow-hidden rounded-2xl border border-[#1f2d23] bg-[#111813]">
+        <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-[#1f2d23] bg-[#111813]">
           {view === "month" && (
-            <div>
-              <div className="grid grid-cols-7 border-b border-[#1c2920]">
+            <div className="flex min-h-0 flex-1 flex-col p-2.5">
+              <div className="grid shrink-0 grid-cols-7 gap-2 pb-1.5">
                 {weekdayLabels.map((label) => (
                   <div
                     key={label}
-                    className="py-2.5 text-center text-[10px] font-semibold tracking-[0.14em] text-[#6d8274]"
+                    className="py-1 text-center text-[10px] font-semibold tracking-[0.14em] text-[#6d8274]"
                   >
                     {label}
                   </div>
                 ))}
               </div>
-              <div className="grid grid-cols-7 gap-px bg-[#1a261e]">
+              <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-7 gap-2">
                 {monthMeta.gridDays.map((cell) => {
                   const dayTasks = tasksByDate.get(cell.dateKey) ?? [];
                   const isToday = cell.dateKey === todayKey;
@@ -292,14 +303,14 @@ export function CalendarPage() {
                         setSelectedDate(cell.dateKey);
                         setAddModal({ open: true, date: cell.dateKey, startTime: null });
                       }}
-                      className={`group flex min-h-[112px] cursor-pointer flex-col gap-1.5 p-2 transition ${
+                      className={`group flex min-h-0 cursor-pointer flex-col gap-1 overflow-hidden rounded-xl border p-2 transition ${
                         isToday
-                          ? "bg-[#1a2b1f] ring-1 ring-inset ring-[#5e9e6d]/60"
+                          ? "border-[var(--t-accent)]/70 bg-[#1a2b1f]"
                           : isSelected
-                            ? "bg-[#16221a]"
+                            ? "border-[#2c3f31] bg-[#16221a]"
                             : cell.inCurrentMonth
-                              ? "bg-[#121a14] hover:bg-[#162019]"
-                              : "bg-[#0e1410] opacity-55 hover:opacity-80"
+                              ? "border-[#1f2d23] bg-[#121a14] hover:border-[#2c3f31] hover:bg-[#162019]"
+                              : "border-[#19241d] bg-[#0e1410] opacity-50 hover:opacity-80"
                       }`}
                     >
                       <div className="flex items-center justify-between">
@@ -352,7 +363,7 @@ export function CalendarPage() {
           )}
 
           {view === "week" && (
-            <div className="overflow-x-auto">
+            <div className="min-h-0 flex-1 overflow-auto">
               <div className="min-w-[680px]">
                 {/* Header */}
                 <div className="grid grid-cols-[58px_repeat(7,minmax(0,1fr))] border-b border-[#1c2920]">
@@ -483,7 +494,7 @@ export function CalendarPage() {
           )}
 
           {view === "day" && (
-            <div>
+            <div className="min-h-0 flex-1 overflow-auto">
               <div className="border-b border-[#1c2920] px-6 py-4">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7e9184]">
                   {calendarSystem === "ethiopic"
@@ -595,16 +606,16 @@ export function CalendarPage() {
         </section>
 
         {/* Right Rail: On Your Schedule + Focus Music */}
-        <aside className="space-y-4">
-          <section className="rounded-2xl border border-[#1f2d23] bg-[#121a14] p-4">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#7fc78c]">
+        <aside className="flex min-h-0 flex-col gap-3">
+          <section className="flex min-h-0 flex-1 flex-col rounded-2xl border border-[#1f2d23] bg-[#121a14] p-3.5">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7fc78c]">
               {calendarSystem === "ethiopic"
                 ? formatEthiopicScheduleEyebrowAm(selectedDate)
                 : formatScheduleEyebrow(selectedDate)}
             </p>
-            <h3 className="mt-1 text-lg font-bold text-[#f1f5f2]">On your schedule</h3>
+            <h3 className="mt-0.5 text-base font-bold text-[#f1f5f2]">On your schedule</h3>
 
-            <div className="mt-4 space-y-2.5">
+            <div className="mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto pr-0.5">
               {selectedDayTasks.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-[#26362b] bg-[#0f1611] px-4 py-6 text-center text-xs text-[#7e9184]">
                   No tasks scheduled for this day.
@@ -652,7 +663,7 @@ export function CalendarPage() {
       </div>
 
       {/* Category Legend Footer */}
-      <footer className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-[#7e9184]">
+      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 text-[11px] text-[#7e9184]">
         <div className="flex flex-wrap items-center gap-4">
           <span className="font-semibold uppercase tracking-[0.14em] text-[#667a6c]">
             Categories

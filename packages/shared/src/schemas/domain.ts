@@ -103,6 +103,26 @@ export const savePlannerSceneSchema = z.object({
   scene: plannerSceneSchema,
 });
 
+export const createPlannerBoardSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+});
+
+export const updatePlannerBoardSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+});
+
+// Excalidraw drawing-only scene schema (strips transient UI/selection/viewport state)
+export const excalidrawDrawingSceneSchema = z.object({
+  schemaVersion: z.literal(2),
+  engine: z.literal("excalidraw"),
+  elements: z.array(z.record(z.string(), z.unknown())).max(10000),
+});
+
+export const saveExcalidrawSceneSchema = z.object({
+  expectedVersion: z.number().int().positive(),
+  scene: z.union([excalidrawDrawingSceneSchema, plannerSceneSchema]),
+});
+
 export type CalendarTaskStatus = z.infer<typeof calendarTaskStatusSchema>;
 export type TimerMode = z.infer<typeof timerModeSchema>;
 export type SessionStatus = z.infer<typeof sessionStatusSchema>;
@@ -110,3 +130,4 @@ export type MusicSourceType = z.infer<typeof musicSourceTypeSchema>;
 export type ThoughtStatus = z.infer<typeof thoughtStatusSchema>;
 export type PlannerElement = z.infer<typeof plannerElementSchema>;
 export type PlannerScene = z.infer<typeof plannerSceneSchema>;
+export type ExcalidrawDrawingScene = z.infer<typeof excalidrawDrawingSceneSchema>;

@@ -12,6 +12,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import type { TimerMode } from "@temesto/shared";
 import { notifyPhaseCompleted, playCompletionChime } from "../../lib/notifications";
+import { loadLocalPreferences } from "../../lib/preferences";
 import { enqueueFocusSession, flushSessionOutbox } from "../../lib/sessionOutbox";
 import {
   buildFocusSessionPayload,
@@ -175,15 +176,20 @@ export function TimerProvider({
         const payload = buildFocusSessionPayload(current, "completed", now);
         dispatch({ type: "COMPLETE_CURRENT", nowMs: now, prefs: prefsRef.current });
         commitSessionAndFlush(payload);
-        playCompletionChime();
-        notifyPhaseCompleted(
-          current.phase === "focus" ? "Focus session complete" : "Break finished",
-          current.phase === "focus"
-            ? current.linkedTask
-              ? `Finished focusing on ${current.linkedTask.title}.`
-              : "Nice work! Take a short breather."
-            : "Ready for your next focus session.",
-        );
+        const localPrefs = loadLocalPreferences();
+        if (localPrefs.completionSound) {
+          playCompletionChime();
+        }
+        if (localPrefs.desktopAlerts) {
+          notifyPhaseCompleted(
+            current.phase === "focus" ? "Focus session complete" : "Break finished",
+            current.phase === "focus"
+              ? current.linkedTask
+                ? `Finished focusing on ${current.linkedTask.title}.`
+                : "Nice work! Take a short breather."
+              : "Ready for your next focus session.",
+          );
+        }
       }
     };
 

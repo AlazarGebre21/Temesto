@@ -17,7 +17,10 @@ export function EthiopicDateInput({
   onChange: (nextIsoKey: string) => void;
   readOnly?: boolean;
 }) {
-  const eth = gregorianKeyToEthiopic(value);
+  const safeValue = /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? value
+    : new Date().toISOString().slice(0, 10);
+  const eth = gregorianKeyToEthiopic(safeValue);
   const maxDay = getEthiopicMonthDays(eth.year, eth.month);
 
   const emit = (nextYear: number, nextMonth: number, nextDay: number) => {
