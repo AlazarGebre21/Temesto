@@ -1,0 +1,36 @@
+# Dependencies
+node_modules
+**/node_modules
+
+# Environment files & secrets
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Build outputs
+dist
+**/dist
+build
+coverage
+*.tsbuildinfo
+
+# Local uploaded media (persisted in Docker volume in prod)
+uploads
+apps/api/uploads
+
+# Git, IDE, AI skills, docs & test artifacts
+.git
+.gitignore
+.agents
+.vscode
+.idea
+e2e
+playwright-report
+test-results
+temesto_ui_inspirations
+Pally_Complete
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
