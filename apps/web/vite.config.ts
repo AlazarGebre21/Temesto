@@ -44,7 +44,7 @@ export default defineConfig({
     strictPort: false,
     proxy: {
       "/api": {
-        target: "http://localhost:4000",
+        target: "http://localhost:7070",
         changeOrigin: true,
       },
     },

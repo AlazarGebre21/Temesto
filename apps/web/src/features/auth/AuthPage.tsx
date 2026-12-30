@@ -59,23 +59,28 @@ export function AuthPage() {
         {/* Concentric Orbit Graphic */}
         <svg
           viewBox="0 0 420 420"
-          className="pointer-events-none absolute -bottom-28 -left-24 h-[460px] w-[460px] opacity-80"
+          className="pointer-events-none absolute -bottom-28 -left-24 h-[460px] w-[460px] opacity-85"
           fill="none"
           aria-hidden="true"
         >
-          <circle cx="170" cy="250" r="55" stroke="#223528" strokeWidth="1" />
-          <circle cx="170" cy="250" r="95" stroke="#223528" strokeWidth="1" />
-          <circle cx="170" cy="250" r="135" stroke="#223528" strokeWidth="1" />
-          <circle cx="170" cy="250" r="175" stroke="#223528" strokeWidth="1" />
-          <circle cx="170" cy="250" r="215" stroke="#1c2c21" strokeWidth="1" />
-          <path
-            d="M 170 75 A 175 175 0 0 1 322 162"
-            stroke="#a7e8b2"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-          />
-          <circle cx="322" cy="162" r="4.5" fill="#a7e8b2" />
-          <circle cx="170" cy="250" r="4.5" fill="#a7e8b2" />
+          <circle cx="170" cy="250" r="55" stroke="var(--t-border-strong)" strokeWidth="1" />
+          <circle cx="170" cy="250" r="95" stroke="var(--t-border-strong)" strokeWidth="1" />
+          <circle cx="170" cy="250" r="135" stroke="var(--t-border-strong)" strokeWidth="1" />
+          <circle cx="170" cy="250" r="175" stroke="var(--t-border-strong)" strokeWidth="1" />
+          <circle cx="170" cy="250" r="215" stroke="var(--t-border)" strokeWidth="1" />
+
+          <g className="orbit-spinner">
+            <path
+              d="M 170 75 A 175 175 0 0 1 322 162"
+              stroke="var(--t-accent)"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+            />
+            <circle cx="322" cy="162" r="9" fill="var(--t-halo)" />
+            <circle cx="322" cy="162" r="4.5" fill="var(--t-accent)" />
+          </g>
+
+          <circle cx="170" cy="250" r="4.5" fill="var(--t-accent)" />
         </svg>
 
         <div className="relative z-10 border-t border-[#1e2d22] pt-5">

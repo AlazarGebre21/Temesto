@@ -12,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, Flame } from "lucide-react";
 import {
   formatEthiopicDateAm,
   formatEthiopicMonthDayAm,
@@ -202,18 +202,27 @@ export function AnalyticsPage() {
   );
 
   const monthMarkers = useMemo(() => {
-    const raw: Array<{ colIdx: number; label: string }> = [];
+    const raw: Array<{ colIdx: number; label: string; isPagume: boolean }> = [];
     let lastMonthKey = "";
     consistencyWeeks.forEach((week, colIdx) => {
-      // Anchor on the first day of the week inside the grid
-      const firstReal = week.find((d) => d !== null);
+      // In EC mode, prefer the first day of the week that isn't Pagume (5-6 days),
+      // so Meskerem (month 1) is always anchored accurately right where the new year begins.
+      const firstReal =
+        calendarSystem === "ethiopic"
+          ? week.find((d) => d !== null && gregorianKeyToEthiopic(d.date).month !== 13) ??
+            week.find((d) => d !== null)
+          : week.find((d) => d !== null);
       if (!firstReal) return;
 
-      const label =
+      const labelInfo =
         calendarSystem === "ethiopic"
           ? (() => {
               const eth = gregorianKeyToEthiopic(firstReal.date);
-              return `${eth.year}-${eth.month}|${getEthiopicMonthNameAm(eth.month)}`;
+              return {
+                key: `${eth.year}-${eth.month}`,
+                display: getEthiopicMonthNameAm(eth.month),
+                isPagume: eth.month === 13,
+              };
             })()
           : (() => {
               const [y, m, d] = firstReal.date.split("-").map((n) => Number.parseInt(n, 10));
@@ -221,13 +230,17 @@ export function AnalyticsPage() {
                 "en-US",
                 { month: "short", timeZone: "UTC" },
               );
-              return `${y}-${m}|${mName}`;
+              return {
+                key: `${y}-${m}`,
+                display: mName,
+                isPagume: false,
+              };
             })();
 
-      const [key, display] = label.split("|") as [string, string];
-      if (key !== lastMonthKey) {
-        lastMonthKey = key;
-        raw.push({ colIdx, label: display });
+      if (labelInfo.isPagume) return; // Skip tiny 5-6 day Pagume header so Meskerem is always visible
+      if (labelInfo.key !== lastMonthKey) {
+        lastMonthKey = labelInfo.key;
+        raw.push({ colIdx, label: labelInfo.display, isPagume: false });
       }
     });
 
@@ -243,7 +256,7 @@ export function AnalyticsPage() {
       if (prev && current.colIdx - prev.colIdx < 3) {
         continue;
       }
-      filtered.push(current);
+      filtered.push({ colIdx: current.colIdx, label: current.label });
     }
     return filtered;
   }, [consistencyWeeks, calendarSystem]);
@@ -386,12 +399,27 @@ export function AnalyticsPage() {
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7e9184]">
             Focus streak
           </p>
-          <p className="mt-2.5 text-[38px] font-bold leading-none tracking-tight tabular-nums text-[#f1f5f2]">
-            {isLoading || !data ? "—" : `${data.kpis.currentStreakDays} days`}
+          <p className="mt-2.5 flex items-center gap-2 text-[38px] font-bold leading-none tracking-tight tabular-nums text-[#f1f5f2]">
+            {isLoading || !data ? (
+              "—"
+            ) : (
+              <>
+                <span>
+                  {data.kpis.currentStreakDays}{" "}
+                  {data.kpis.currentStreakDays === 1 ? "day" : "days"}
+                </span>
+                {data.kpis.currentStreakDays >= 7 && (
+                  <Flame
+                    className="h-8 w-8 shrink-0 fill-[#fb923c] text-[#f97316] drop-shadow-[0_0_10px_rgba(251,146,60,0.6)]"
+                    aria-label="7+ day streak on fire"
+                  />
+                )}
+              </>
+            )}
           </p>
           <p className="mt-2.5 text-xs text-[#7e9184]">
             {data
-              ? `Best ${data.kpis.bestStreakDays}d · goal ${formatHoursMinutes(data.kpis.dailyGoalMin * 60)}/day`
+              ? `${data.kpis.currentStreakDays >= 7 ? "On fire · " : ""}Best ${data.kpis.bestStreakDays}d · goal ${formatHoursMinutes(data.kpis.dailyGoalMin * 60)}/day`
               : "Current streak"}
           </p>
         </section>
@@ -440,29 +468,31 @@ export function AnalyticsPage() {
           <div className="h-[220px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={barData} barGap={4}>
-                <CartesianGrid stroke="#1c2920" strokeDasharray="3 3" vertical={false} />
+                <CartesianGrid stroke="var(--t-border)" strokeDasharray="3 3" vertical={false} />
                 <XAxis
                   dataKey="label"
-                  tick={{ fill: "#7e9184", fontSize: 11 }}
-                  axisLine={{ stroke: "#1f2d23" }}
+                  tick={{ fill: "var(--t-fg-secondary)", fontSize: 11 }}
+                  axisLine={{ stroke: "var(--t-border)" }}
                   tickLine={false}
                 />
                 <YAxis
-                  tick={{ fill: "#6d8274", fontSize: 11 }}
+                  tick={{ fill: "var(--t-fg-muted)", fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(v) => `${v}h`}
                   width={34}
                 />
                 <Tooltip
-                  cursor={{ fill: "rgba(167,232,178,0.06)" }}
+                  cursor={{ fill: "var(--t-elevated)", opacity: 0.6 }}
                   contentStyle={{
-                    backgroundColor: "#141d17",
-                    border: "1px solid #283b2d",
+                    backgroundColor: "var(--t-card)",
+                    border: "1px solid var(--t-border-strong)",
                     borderRadius: "10px",
                     fontSize: "12px",
-                    color: "#f1f5f2",
+                    color: "var(--t-fg)",
                   }}
+                  itemStyle={{ color: "var(--t-fg)" }}
+                  labelStyle={{ color: "var(--t-fg-secondary)" }}
                   formatter={(value: unknown, name: unknown) => [
                     `${Number(value)}h`,
                     name === "plannedHours" ? "Planned" : "Actual",
@@ -507,12 +537,13 @@ export function AnalyticsPage() {
                     </Pie>
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: "#141d17",
-                        border: "1px solid #283b2d",
+                        backgroundColor: "var(--t-card)",
+                        border: "1px solid var(--t-border-strong)",
                         borderRadius: "10px",
                         fontSize: "12px",
-                        color: "#f1f5f2",
+                        color: "var(--t-fg)",
                       }}
+                      itemStyle={{ color: "var(--t-fg)" }}
                       formatter={(val: unknown) => [formatHoursMinutes(Number(val)), "Focus"]}
                     />
                   </PieChart>

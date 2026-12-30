@@ -14,8 +14,17 @@ const storage = createStorageAdapter(env.STORAGE_DRIVER, storageDir);
 
 const app = createApp({ prisma, env, storage });
 
-const server = app.listen(env.API_PORT, () => {
+const server = app.listen(env.API_PORT, (err?: Error) => {
+  if (err) {
+    logger.fatal({ err, port: env.API_PORT }, "Failed to start Temesጦ API server");
+    process.exit(1);
+  }
   logger.info({ port: env.API_PORT, env: env.NODE_ENV }, "Temesጦ API server started");
+});
+
+server.on("error", (err) => {
+  logger.fatal({ err, port: env.API_PORT }, "API server socket error");
+  process.exit(1);
 });
 
 async function shutdown(signal: string) {

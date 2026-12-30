@@ -1,4 +1,4 @@
-import { Link, Navigate, NavLink, Outlet } from "react-router-dom";
+import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   BarChart3,
   Calendar,
@@ -30,8 +30,9 @@ const BOTTOM_NAV = [
 ];
 
 function PersistentMiniTimerBar() {
+  const { pathname } = useLocation();
   const { state, displaySec, pause, resume } = useTimer();
-  if (state.status === "idle") return null;
+  if (state.status === "idle" || pathname === "/timer") return null;
 
   const phaseLabel =
     state.phase === "focus"

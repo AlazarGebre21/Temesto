@@ -15,9 +15,11 @@ import {
   type CalendarTaskStatus,
 } from "@temesto/shared";
 import type { CalendarTaskItem } from "../../types/api";
+import { useCurrentUser } from "../auth/useAuth";
 import { FocusMusicCard } from "../music/FocusMusicCard";
 import { AddTaskModal } from "./AddTaskModal";
 import { layoutTimedBlocks } from "./calendarLayout";
+import { ManageCategoriesModal } from "./ManageCategoriesModal";
 import {
   addDays,
   formatDayHeading,
@@ -94,6 +96,7 @@ export function CalendarPage() {
     startTime: null,
   });
   const [activeTask, setActiveTask] = useState<CalendarTaskItem | null>(null);
+  const [manageCategoriesOpen, setManageCategoriesOpen] = useState(false);
 
   const toggleCalendarSystem = (next: CalendarSystem) => {
     setCalendarSystem(next);
@@ -106,6 +109,7 @@ export function CalendarPage() {
 
   const weekdayLabels = calendarSystem === "ethiopic" ? ETHIOPIC_WEEKDAYS_SHORT_AM : WEEKDAY_LABELS_GC;
 
+  const { data: user } = useCurrentUser();
   const { data: categories = [] } = useCategories();
 
   const weekStart = useMemo(() => startOfWeekMonday(anchorDate), [anchorDate]);
@@ -186,91 +190,91 @@ export function CalendarPage() {
 
   return (
     <div className="flex h-[calc(100vh-36px)] flex-col gap-3">
-      {/* Compact Toolbar Bar (no heading, motto, or large New task header so full grid fits without scrolling) */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#1f2d23] bg-[#121a14] px-4 py-2.5">
-        <div className="flex items-center gap-3">
-          <h2 className="min-w-[150px] text-base font-semibold tracking-[0.02em] text-[#f1f5f2]">
-            {periodHeading}
-          </h2>
+      {/* Greeting + Minimized Toolbar Row */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+        <p className="text-base font-medium tracking-[0.02em] text-[#b8c8bd]">
+          Welcome,{" "}
+          <span className="font-semibold text-[#f1f5f2]">{user?.name ?? "there"}</span>
+        </p>
+
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#1f2d23] bg-[#121a14] px-3 py-1.5">
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-semibold tracking-[0.02em] text-[#f1f5f2]">
+              {periodHeading}
+            </h2>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => shiftPeriod(-1)}
+                aria-label="Previous period"
+                className="flex h-6 w-6 items-center justify-center rounded-md border border-[#243429] bg-[#162019] text-[#b5c5ba] hover:text-[#f1f5f2]"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => shiftPeriod(1)}
+                aria-label="Next period"
+                className="flex h-6 w-6 items-center justify-center rounded-md border border-[#243429] bg-[#162019] text-[#b5c5ba] hover:text-[#f1f5f2]"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={goToday}
+                className="h-6 rounded-md border border-[#243429] bg-[#162019] px-2 text-[11px] font-medium text-[#dce7df] hover:border-[#395040]"
+              >
+                Today
+              </button>
+            </div>
+          </div>
+
+          <span className="h-4 w-px bg-[#202d24]" aria-hidden="true" />
+
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => shiftPeriod(-1)}
-              aria-label="Previous period"
-              className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#243429] bg-[#162019] text-[#b5c5ba] hover:text-[#f1f5f2]"
+            <div
+              className="inline-flex rounded-lg border border-[#223026] bg-[#0e1510] p-0.5"
+              role="group"
+              aria-label="Calendar system"
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => shiftPeriod(1)}
-              aria-label="Next period"
-              className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#243429] bg-[#162019] text-[#b5c5ba] hover:text-[#f1f5f2]"
-            >
-              <ChevronRight className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={goToday}
-              className="h-7 rounded-lg border border-[#243429] bg-[#162019] px-2.5 text-xs font-medium text-[#dce7df] hover:border-[#395040]"
-            >
-              Today
-            </button>
-            <button
-              type="button"
-              onClick={() => setAddModal({ open: true, date: selectedDate, startTime: null })}
-              aria-label="Add task"
-              title="Add task"
-              className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#a7e8b2] text-[#0a170d] transition hover:bg-[#bceec4]"
-            >
-              <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
-            </button>
-          </div>
-        </div>
+              {(
+                [
+                  { value: "gregorian", label: "GC" },
+                  { value: "ethiopic", label: "EC" },
+                ] as const
+              ).map((sys) => (
+                <button
+                  key={sys.value}
+                  type="button"
+                  aria-pressed={calendarSystem === sys.value}
+                  onClick={() => toggleCalendarSystem(sys.value)}
+                  className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition ${
+                    calendarSystem === sys.value
+                      ? "bg-[#223728] text-[#a7e8b2]"
+                      : "text-[#8fa396] hover:text-[#e1ebe4]"
+                  }`}
+                >
+                  {sys.label}
+                </button>
+              ))}
+            </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div
-            className="inline-flex rounded-xl border border-[#223026] bg-[#0e1510] p-1"
-            role="group"
-            aria-label="Calendar system"
-          >
-            {(
-              [
-                { value: "gregorian", label: "GC" },
-                { value: "ethiopic", label: "EC" },
-              ] as const
-            ).map((sys) => (
-              <button
-                key={sys.value}
-                type="button"
-                aria-pressed={calendarSystem === sys.value}
-                onClick={() => toggleCalendarSystem(sys.value)}
-                className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
-                  calendarSystem === sys.value
-                    ? "bg-[#223728] text-[#a7e8b2]"
-                    : "text-[#8fa396] hover:text-[#e1ebe4]"
-                }`}
-              >
-                {sys.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="inline-flex rounded-xl border border-[#223026] bg-[#0e1510] p-1" role="tablist">
-            {(["day", "week", "month"] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                role="tab"
-                aria-selected={view === v}
-                onClick={() => setView(v)}
-                className={`rounded-lg px-4 py-1 text-xs font-semibold capitalize transition ${
-                  view === v ? "bg-[#223728] text-[#a7e8b2]" : "text-[#8fa396] hover:text-[#e1ebe4]"
-                }`}
-              >
-                {v}
-              </button>
-            ))}
+            <div className="inline-flex rounded-lg border border-[#223026] bg-[#0e1510] p-0.5" role="tablist">
+              {(["day", "week", "month"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="tab"
+                  aria-selected={view === v}
+                  onClick={() => setView(v)}
+                  className={`rounded-md px-2.5 py-0.5 text-[11px] font-semibold capitalize transition ${
+                    view === v ? "bg-[#223728] text-[#a7e8b2]" : "text-[#8fa396] hover:text-[#e1ebe4]"
+                  }`}
+                >
+                  {v}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -278,7 +282,7 @@ export function CalendarPage() {
       {/* Main Grid + Right Rail */}
       <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-[minmax(0,1fr)_276px]">
         {/* Calendar Surface */}
-        <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-[#1f2d23] bg-[#111813]">
+        <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-[#1f2d23] bg-[#111813]">
           {view === "month" && (
             <div className="flex min-h-0 flex-1 flex-col p-2.5">
               <div className="grid shrink-0 grid-cols-7 gap-2 pb-1.5">
@@ -291,7 +295,7 @@ export function CalendarPage() {
                   </div>
                 ))}
               </div>
-              <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-7 gap-2">
+              <div className="thin-scroll grid min-h-0 flex-1 auto-rows-[minmax(88px,1fr)] grid-cols-7 gap-2 overflow-y-auto pr-0.5">
                 {monthMeta.gridDays.map((cell) => {
                   const dayTasks = tasksByDate.get(cell.dateKey) ?? [];
                   const isToday = cell.dateKey === todayKey;
@@ -301,19 +305,18 @@ export function CalendarPage() {
                       key={cell.dateKey}
                       onClick={() => {
                         setSelectedDate(cell.dateKey);
-                        setAddModal({ open: true, date: cell.dateKey, startTime: null });
                       }}
-                      className={`group flex min-h-0 cursor-pointer flex-col gap-1 overflow-hidden rounded-xl border p-2 transition ${
+                      className={`group flex min-h-0 cursor-pointer flex-col gap-1 overflow-hidden rounded-md border p-2 transition ${
                         isToday
                           ? "border-[var(--t-accent)]/70 bg-[#1a2b1f]"
                           : isSelected
-                            ? "border-[#2c3f31] bg-[#16221a]"
+                            ? "border-[var(--t-border-strong)] bg-[#16221a]"
                             : cell.inCurrentMonth
                               ? "border-[#1f2d23] bg-[#121a14] hover:border-[#2c3f31] hover:bg-[#162019]"
                               : "border-[#19241d] bg-[#0e1410] opacity-50 hover:opacity-80"
                       }`}
                     >
-                      <div className="flex items-center justify-between">
+                      <div className="flex shrink-0 items-center justify-between gap-1">
                         <span
                           className={`text-xs font-semibold ${
                             isToday ? "text-[#a7e8b2]" : "text-[#d5e0d8]"
@@ -321,10 +324,23 @@ export function CalendarPage() {
                         >
                           {cell.dayNum}
                         </span>
+                        <button
+                          type="button"
+                          aria-label={`Add task on ${cell.dateKey}`}
+                          title="Add task"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedDate(cell.dateKey);
+                            setAddModal({ open: true, date: cell.dateKey, startTime: null });
+                          }}
+                          className="flex h-5 w-5 items-center justify-center rounded border border-transparent text-[#6d8274] transition hover:border-[var(--t-border-strong)] hover:bg-[var(--t-accent-soft)] hover:text-[var(--t-accent-muted)]"
+                        >
+                          <Plus className="h-3 w-3 stroke-[2.2]" />
+                        </button>
                       </div>
 
-                      <div className="flex flex-col gap-1">
-                        {dayTasks.slice(0, 3).map((task) => {
+                      <div className="thin-scroll flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-0.5">
+                        {dayTasks.map((task) => {
                           const color = task.category?.color ?? "#7fd493";
                           return (
                             <button
@@ -339,7 +355,7 @@ export function CalendarPage() {
                                 backgroundColor: hexToTint(color, 0.16),
                                 borderLeftColor: color,
                               }}
-                              className="flex w-full items-center justify-between gap-1 rounded border-l-2 px-1.5 py-1 text-left text-[11px] font-medium text-[#edf4ef] transition hover:brightness-110"
+                              className="flex w-full shrink-0 items-center justify-between gap-1 rounded border-l-2 px-1.5 py-1 text-left text-[11px] font-medium text-[#edf4ef] transition hover:brightness-110"
                             >
                               <span className="truncate">{task.title}</span>
                               <StatusGlyph
@@ -349,11 +365,6 @@ export function CalendarPage() {
                             </button>
                           );
                         })}
-                        {dayTasks.length > 3 && (
-                          <span className="px-1 text-[10px] text-[#7e9184]">
-                            +{dayTasks.length - 3} more
-                          </span>
-                        )}
                       </div>
                     </div>
                   );
@@ -664,10 +675,15 @@ export function CalendarPage() {
 
       {/* Category Legend Footer */}
       <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 text-[11px] text-[#7e9184]">
-        <div className="flex flex-wrap items-center gap-4">
-          <span className="font-semibold uppercase tracking-[0.14em] text-[#667a6c]">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setManageCategoriesOpen(true)}
+            title="Manage categories"
+            className="rounded-md border border-transparent px-1.5 py-0.5 font-semibold uppercase tracking-[0.14em] text-[#7fc78c] transition hover:border-[var(--t-border-strong)] hover:bg-[var(--t-elevated)] hover:text-[#a7e8b2]"
+          >
             Categories
-          </span>
+          </button>
           {categories.map((cat) => (
             <span key={cat.id} className="inline-flex items-center gap-1.5 text-[#b6c6bb]">
               <span
@@ -680,6 +696,12 @@ export function CalendarPage() {
         </div>
         <span>All times shown in your local time</span>
       </footer>
+
+      <ManageCategoriesModal
+        open={manageCategoriesOpen}
+        categories={categories}
+        onClose={() => setManageCategoriesOpen(false)}
+      />
 
       <AddTaskModal
         open={addModal.open}

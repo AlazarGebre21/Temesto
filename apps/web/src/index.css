@@ -431,3 +431,54 @@
 .temesto-excalidraw .excalidraw .excalidraw-logo {
   display: none !important;
 }
+
+/* Also remap ring-hover utility used on Analytics heatmap cells */
+.hover\:ring-\[\#a7e8b2\]:hover,
+.hover\:ring-\[\#a7e8b2\]\/70:hover {
+  --tw-ring-color: var(--t-accent);
+}
+.hover\:border-red-900\/60:hover {
+  border-color: rgb(127 29 29 / 0.6);
+}
+.text-\[\#141c16\] {
+  color: var(--t-fg);
+}
+
+/* Subtle slim scrollbar for calendar cells and grids */
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--t-border-strong) transparent;
+}
+.thin-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--t-border-strong);
+  border-radius: 9999px;
+}
+
+/* Smooth continuous orbit animation on the Login/Signup hero */
+@keyframes temesto-orbit-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.orbit-spinner {
+  transform-box: view-box;
+  transform-origin: 170px 250px;
+  animation: temesto-orbit-spin 16s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-spinner {
+    animation: none;
+  }
+}

@@ -45,7 +45,7 @@ A calm, distraction-free focus & thinking workspace built with React, TypeScript
    npm run dev
    ```
    - Web: http://localhost:3000
-   - API: http://localhost:4000 (`/healthz`, `/readyz`)
+   - API: http://localhost:7070 (`/healthz`, `/readyz`)
 
 ## Scripts
 

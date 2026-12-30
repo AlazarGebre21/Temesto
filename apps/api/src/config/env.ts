@@ -8,9 +8,9 @@ dotenv.config({ path: path.resolve(__dirname, "../../../../.env") });
 
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  API_PORT: z.coerce.number().int().positive().default(4000),
+  API_PORT: z.coerce.number().int().positive().default(7070),
   WEB_ORIGIN: z.string().url().default("http://localhost:3000"),
-  API_PUBLIC_URL: z.string().url().default("http://localhost:4000"),
+  API_PUBLIC_URL: z.string().url().default("http://localhost:7070"),
   DATABASE_URL: z.string().min(1),
   SESSION_COOKIE_NAME: z.string().min(1).default("temesto_session"),
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
@@ -23,7 +23,7 @@ const envSchema = z.object({
   GOOGLE_REDIRECT_URI: z
     .string()
     .url()
-    .default("http://localhost:4000/api/auth/google/callback"),
+    .default("http://localhost:7070/api/auth/google/callback"),
   STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
   LOCAL_STORAGE_DIR: z.string().default("./uploads"),
   MAX_AUDIO_UPLOAD_BYTES: z.coerce.number().int().positive().default(30 * 1024 * 1024),

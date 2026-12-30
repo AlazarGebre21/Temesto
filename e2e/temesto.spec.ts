@@ -15,8 +15,8 @@ test("core Temesጦ user journey: auth -> calendar (GC & EC) -> timer -> thought
 
   await expect(page.getByText("On your schedule")).toBeVisible();
 
-  // 2. Add a task in Calendar and verify Task Detail Modal opens cleanly in both GC and EC modes
-  await page.getByRole("button", { name: "Add task" }).click();
+  // 2. Add a task via the day cell '+' button and verify Task Detail Modal opens in GC and EC modes
+  await page.getByRole("button", { name: /^Add task on / }).first().click();
   await page.getByPlaceholder("e.g. Review the component library").fill("Design review");
   await page.getByRole("dialog", { name: "Add a task" }).getByRole("button", { name: "Add task" }).click();
   await expect(page.getByText("Design review").first()).toBeVisible();

@@ -12,6 +12,8 @@ import {
   type ThemeMode,
 } from "../../lib/preferences";
 import { AUTH_QUERY_KEY, useCurrentUser } from "../auth/useAuth";
+import { CategoriesManager } from "../calendar/ManageCategoriesModal";
+import { useCategories } from "../calendar/useCalendar";
 
 function ToggleSwitch({
   checked,
@@ -47,6 +49,7 @@ function ToggleSwitch({
 export function SettingsPage() {
   const queryClient = useQueryClient();
   const { data: user } = useCurrentUser();
+  const { data: categories = [] } = useCategories();
   const [localPrefs, setLocalPrefs] = useState<LocalPreferences>(loadLocalPreferences);
   const [savedToast, setSavedToast] = useState<string | null>(null);
 
@@ -324,6 +327,17 @@ export function SettingsPage() {
                 <option value="ethiopic">Ethiopian (EC · አማርኛ)</option>
               </select>
             </div>
+          </div>
+        </section>
+
+        {/* Categories Section */}
+        <section className="grid gap-4 md:grid-cols-[240px_minmax(0,1fr)]">
+          <div>
+            <h2 className="text-base font-semibold text-[#f1f5f2]">Categories</h2>
+            <p className="mt-1 text-xs text-[#7e9184]">Add or delete your task categories.</p>
+          </div>
+          <div className="rounded-2xl border border-[#1f2d23] bg-[#121a14] p-5">
+            <CategoriesManager categories={categories} />
           </div>
         </section>
 

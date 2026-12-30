@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "../../lib/api";
 import type { PublicUser } from "@temesto/shared";
 import { AUTH_QUERY_KEY, useCurrentUser, useLogout } from "../auth/useAuth";
 
 export function AccountPage() {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: user } = useCurrentUser();
   const logout = useLogout();
@@ -234,7 +236,11 @@ export function AccountPage() {
               </div>
               <button
                 type="button"
-                onClick={() => logout.mutate()}
+                onClick={() =>
+                  logout.mutate(undefined, {
+                    onSettled: () => navigate("/auth", { replace: true }),
+                  })
+                }
                 disabled={logout.isPending}
                 className="text-xs font-semibold text-[#e88c74] transition hover:text-[#f2a895]"
               >
